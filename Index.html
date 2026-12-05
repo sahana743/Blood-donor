@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { font-family: sans-serif; background: #fff5f5; color: #222; padding: 16px; }
+h2 { background: #c62828; color: white; padding: 16px; border-radius: 10px; text-align: center; }
+h3 { color: #c62828; }
+input, select, button { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; border-radius: 8px; border: 1px solid #ccc; background: white; }
+button { background: #c62828; color: white; border: none; }
+.card { background: white; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 5px solid #c62828; }
+.card a { display: block; margin: 8px 0; color: #2e7d32; font-weight: bold; }
+.card button { background: #555; margin: 0; }
+</style>
+</head>
+<body>
+
+<h2>Blood Donor Finder</h2>
+
+<h3>Register</h3>
+<input id="n" placeholder="Name">
+<select id="b"></select>
+<input id="a" placeholder="Area">
+<input id="p" type="tel" placeholder="Phone number">
+<button onclick="addDonor()">Add</button>
+
+<h3>Search</h3>
+<select id="g"></select>
+<button onclick="find()">Search</button>
+<div id="r"></div>
+
+<script>
+const groups = ["A+","A-","B+","B-","O+","O-","AB+","AB-"];
+for (const x of groups) {
+  b.add(new Option(x));
+  g.add(new Option(x));
+}
+
+const donors = JSON.parse(localStorage.getItem("donors")) || [];
+
+function save() {
+  localStorage.setItem("donors", JSON.stringify(donors));
+}
+
+function addDonor() {
+  const d = { name: n.value.trim(), group: b.value, area: a.value.trim(), phone: p.value.trim() };
+  if (!d.name || !d.area) return alert("Ellathayum fill pannunga");
+  if (!/^\d{10}$/.test(d.phone)) return alert("10 digit number podunga");
+  donors.push(d);
+  save();
+  alert("Donor add aachu!");
+  n.value = a.value = p.value = "";
+}
+
+function find() {
+  r.innerHTML = "";
+  const list = donors.filter(d => d.group === g.value);
+  if (!list.length) r.textContent = "Donor illa";
+  for (const d of list) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.textContent = d.name + " | " + d.group + " | " + (d.area || "-");
+
+    if (d.phone) {
+      const call = document.createElement("a");
+      call.href = "tel:" + d.phone;
+      call.textContent = "📞 Call " + d.phone;
+      card.appendChild(call);
+    }
+
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.onclick = () => {
+      if (!confirm("Delete pannava?")) return;
+      donors.splice(donors.indexOf(d), 1);
+      save();
+      find();
+    };
+    card.appendChild(del);
+
+    r.appendChild(card);
+  }
+}
+</script>
+
+</body>
+  </html>
