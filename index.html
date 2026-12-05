@@ -10,79 +10,74 @@ h3 { color: #c62828; }
 input, select, button { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; border-radius: 8px; border: 1px solid #ccc; background: white; }
 button { background: #c62828; color: white; border: none; }
 .card { background: white; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 5px solid #c62828; }
-.card a { display: block; margin: 8px 0; color: #2e7d32; font-weight: bold; }
-.card button { background: #555; margin: 0; }
+.card a { display: block; margin-top: 8px; color: #2e7d32; font-weight: bold; }
 </style>
 </head>
 <body>
 
 <h2>Blood Donor Finder</h2>
+<p>Demo only: fake details மட்டும் போடுங்க.</p>
 
 <h3>Register</h3>
 <input id="n" placeholder="Name">
 <select id="b"></select>
 <input id="a" placeholder="Area">
 <input id="p" type="tel" placeholder="Phone number">
-<button onclick="addDonor()">Add</button>
+<button id="add">Add</button>
 
 <h3>Search</h3>
 <select id="g"></select>
-<button onclick="find()">Search</button>
+<button id="search">Search</button>
 <div id="r"></div>
 
-<script>
-const groups = ["A+","A-","B+","B-","O+","O-","AB+","AB-"];
-for (const x of groups) {
-  b.add(new Option(x));
-  g.add(new Option(x));
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyCNqWCKLe_zjz9ByqjOjL1sv0ZjsDmTBYk",
+  authDomain: "blood-donor-86bb6.firebaseapp.com",
+  projectId: "blood-donor-86bb6",
+  appId: "1:905079134644:web:6feca0ef84c6ae7ef0fae1"
+});
+const donors = collection(getFirestore(app), "donors");
+
+const $ = id => document.getElementById(id);
+for (const x of ["A+","A-","B+","B-","O+","O-","AB+","AB-"]) {
+  $("b").add(new Option(x));
+  $("g").add(new Option(x));
 }
 
-const donors = JSON.parse(localStorage.getItem("donors")) || [];
+$("add").onclick = async () => {
+  const d = { name: $("n").value.trim(), group: $("b").value, area: $("a").value.trim(), phone: $("p").value.trim() };
+  if (!d.name || !d.area) return alert("எல்லாத்தையும் fill பண்ணுங்க");
+  if (!/^\d{10}$/.test(d.phone)) return alert("10 digit number போடுங்க");
+  try {
+    await addDoc(donors, d);
+    alert("Donor add ஆச்சு!");
+    $("n").value = $("a").value = $("p").value = "";
+  } catch (e) { alert("Error: " + e.message); }
+};
 
-function save() {
-  localStorage.setItem("donors", JSON.stringify(donors));
-}
-
-function addDonor() {
-  const d = { name: n.value.trim(), group: b.value, area: a.value.trim(), phone: p.value.trim() };
-  if (!d.name || !d.area) return alert("Ellathayum fill pannunga");
-  if (!/^\d{10}$/.test(d.phone)) return alert("10 digit number podunga");
-  donors.push(d);
-  save();
-  alert("Donor add aachu!");
-  n.value = a.value = p.value = "";
-}
-
-function find() {
-  r.innerHTML = "";
-  const list = donors.filter(d => d.group === g.value);
-  if (!list.length) r.textContent = "Donor illa";
-  for (const d of list) {
-    const card = document.createElement("div");
-    card.className = "card";
-    card.textContent = d.name + " | " + d.group + " | " + (d.area || "-");
-
-    if (d.phone) {
+$("search").onclick = async () => {
+  const r = $("r");
+  r.textContent = "தேடுது...";
+  try {
+    const result = await getDocs(query(donors, where("group", "==", $("g").value)));
+    r.textContent = result.empty ? "Donor இல்லை" : "";
+    result.forEach(doc => {
+      const d = doc.data();
+      const card = document.createElement("div");
+      card.className = "card";
+      card.textContent = d.name + " | " + d.group + " | " + d.area;
       const call = document.createElement("a");
       call.href = "tel:" + d.phone;
       call.textContent = "📞 Call " + d.phone;
       card.appendChild(call);
-    }
-
-    const del = document.createElement("button");
-    del.textContent = "Delete";
-    del.onclick = () => {
-      if (!confirm("Delete pannava?")) return;
-      donors.splice(donors.indexOf(d), 1);
-      save();
-      find();
-    };
-    card.appendChild(del);
-
-    r.appendChild(card);
-  }
-}
+      r.appendChild(card);
+    });
+  } catch (e) { r.textContent = "Error: " + e.message; }
+};
 </script>
-
 </body>
 </html>
