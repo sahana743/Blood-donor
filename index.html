@@ -5,18 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 body { font-family: sans-serif; background: #fff5f5; color: #222; padding: 16px; }
-h2 { background: #c62828; color: white; padding: 16px; border-radius: 10px; text-align: center; }
+h2 { background: #c62828; color: white; padding: 16px;
+     border-radius: 10px; text-align: center; }
 h3 { color: #c62828; }
-input, select, button { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; border-radius: 8px; border: 1px solid #ccc; background: white; }
+input, select, button { width: 100%; box-sizing: border-box; padding: 12px;
+  margin-bottom: 10px; font-size: 16px; border-radius: 8px;
+  border: 1px solid #ccc; background: white; }
 button { background: #c62828; color: white; border: none; }
-.card { background: white; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 5px solid #c62828; }
-.card a { display: block; margin-top: 8px; color: #2e7d32; font-weight: bold; }
+.card { background: white; padding: 12px; border-radius: 8px;
+  margin-bottom: 10px; border-left: 5px solid #c62828; }
+.card a { display: block; margin: 8px 0; color: #2e7d32; font-weight: bold; }
+.card button { background: #555; margin: 0; }
 </style>
 </head>
 <body>
 
 <h2>Blood Donor Finder</h2>
-<p>Demo only: fake details மட்டும் போடுங்க.</p>
+<p>Demo only: enter test details.</p>
 
 <h3>Register</h3>
 <input id="n" placeholder="Name">
@@ -31,8 +36,10 @@ button { background: #c62828; color: white; border: none; }
 <div id="r"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const base = "https://www.gstatic.com/firebasejs/10.12.2/";
+const { initializeApp } = await import(base + "firebase-app.js");
+const { getFirestore, collection, addDoc, getDocs, query, where }
+  = await import(base + "firebase-firestore.js");
 
 const app = initializeApp({
   apiKey: "AIzaSyCNqWCKLe_zjz9ByqjOjL1sv0ZjsDmTBYk",
@@ -49,22 +56,24 @@ for (const x of ["A+","A-","B+","B-","O+","O-","AB+","AB-"]) {
 }
 
 $("add").onclick = async () => {
-  const d = { name: $("n").value.trim(), group: $("b").value, area: $("a").value.trim(), phone: $("p").value.trim() };
-  if (!d.name || !d.area) return alert("எல்லாத்தையும் fill பண்ணுங்க");
-  if (!/^\d{10}$/.test(d.phone)) return alert("10 digit number போடுங்க");
+  const d = { name: $("n").value.trim(), group: $("b").value,
+              area: $("a").value.trim(), phone: $("p").value.trim() };
+  if (!d.name || !d.area) return alert("Please fill all fields");
+  if (!/^\d{10}$/.test(d.phone)) return alert("Enter a 10 digit number");
   try {
     await addDoc(donors, d);
-    alert("Donor add ஆச்சு!");
+    alert("Donor added!");
     $("n").value = $("a").value = $("p").value = "";
   } catch (e) { alert("Error: " + e.message); }
 };
 
 $("search").onclick = async () => {
   const r = $("r");
-  r.textContent = "தேடுது...";
+  r.textContent = "Searching...";
   try {
-    const result = await getDocs(query(donors, where("group", "==", $("g").value)));
-    r.textContent = result.empty ? "Donor இல்லை" : "";
+    const result = await getDocs(
+      query(donors, where("group", "==", $("g").value)));
+    r.textContent = result.empty ? "No donor found" : "";
     result.forEach(doc => {
       const d = doc.data();
       const card = document.createElement("div");
@@ -72,12 +81,13 @@ $("search").onclick = async () => {
       card.textContent = d.name + " | " + d.group + " | " + d.area;
       const call = document.createElement("a");
       call.href = "tel:" + d.phone;
-      call.textContent = "📞 Call " + d.phone;
+      call.textContent = "\u{1F4DE} Call " + d.phone;
       card.appendChild(call);
       r.appendChild(card);
     });
   } catch (e) { r.textContent = "Error: " + e.message; }
 };
 </script>
+
 </body>
 </html>
